@@ -1,36 +1,20 @@
-# Major Révisions — V4 IA locale
+# Major Révisions — V4 IA locale (prototype)
 
-Site statique compatible GitHub Pages. Fonctionnalités :
-- Quiz avec propositions et justifications
-- Flashcards avec répétition espacée et export CSV
-- Fiches par catégories
-- Évaluations finales et modalités personnalisables
-- Suivi de maîtrise, rappels, sauvegarde/import JSON et pont Programme Major
-- Atelier IA local : génération fiche + flashcards + QCM justifiés depuis PDF ou notes
-- Génération IA locale dans les fonctions quiz et flashcards
+Compagnon statique de révision IFSI, DA Programme Major, conçu pour GitHub Pages.
 
-## Déploiement GitHub Pages
+## IA locale et sécurité
+- L'inférence IA utilise WebLLM/WebGPU dans le navigateur, sans clé API et sans API cloud.
+- Le modèle choisi est téléchargé au premier chargement et peut être mis en cache par le navigateur. Les poids téléchargés peuvent représenter plusieurs centaines de Mo à quelques Go selon le modèle.
+- Modèles proposés (IDs WebLLM catalogue): `Qwen2.5-1.5B-Instruct-q4f16_1-MLC` (conseillé), `Llama-3.2-1B-Instruct-q4f16_1-MLC`, `Qwen2.5-3B-Instruct-q4f16_1-MLC`.
+- Nécessite navigateur compatible WebGPU, mémoire/graphique adéquats. La génération peut être lente et le JSON produit par un petit modèle peut être incomplet : vérifie tous les contenus médicaux avant usage.
+- Le moteur WebLLM est chargé depuis esm.run et PDF.js depuis CDN. Le Service Worker cache l'app-shell, mais le mode hors ligne intégral n'est pas garanti tant que les modules CDN et le modèle ne sont pas téléchargés/cachés. La première installation nécessite Internet. GitHub Pages est un site distant : il faut encore Internet pour le visiter, sauf si l'app-shell est déjà cache ou téléchargé localement.
+- Aucun cours n'est envoyé à l'API cloud par le code de génération IA. Le modèle local traite les textes dans le navigateur. L'accès CDN pour télécharger les bibliothèques et modèles constitue toutefois une connexion externe initiale.
 
-Décompresser l'archive et copier les fichiers du dossier `major_revision_site/` à la racine du dépôt RTI-Chat. Conserver `index.html`, `app.js`, `local-ai.js`, `style.css`, `README.md`. Commit/push, puis ouvrir le site HTTPS publié.
+## Import GitHub Pages
+Déposer les fichiers du dossier à la racine du dépôt. Garder `index.html`, `app.js`, `local-ai.js`, `style.css`, `service-worker.js`, `manifest.webmanifest`, `README.md`. Commit et attendre GitHub Pages.
 
-## IA locale : gratuit et sans clé API
+## PDF
+Extraction textuelle via PDF.js chargé depuis CDN; les PDF scannés/image nécessitent OCR (non inclus). Une extraction PDF peut manquer des tableaux ou mises en page.
 
-1. Utiliser Chrome ou Edge récent, avec WebGPU disponible.
-2. Ouvrir le site HTTPS.
-3. Dans Vue générale > Atelier intelligent, choisir le modèle léger (Llama 3.2 1B) puis cliquer « Charger l’IA sur cet appareil ».
-4. Le moteur WebLLM et les poids du modèle sont téléchargés au premier chargement. Cela nécessite Internet, du stockage/cache et de la mémoire GPU/ordinateur; le modèle peut être volumineux et le téléchargement prendre du temps.
-5. Une fois le modèle prêt, importer un PDF ou coller le texte. Les PDF/notes ne sont pas envoyés à un service d'IA : l'inférence se fait localement dans le navigateur. Les ressources générées sont stockées dans le localStorage du navigateur.
-
-Modèle alternatif : Qwen 2.5 1.5B (plus lourd). Si WebGPU n'est pas disponible ou si le navigateur manque de mémoire, utiliser les fonctions d'extraction sans IA, ou essayer un ordinateur plus puissant.
-
-## Confidentialité / sécurité
-
-- Aucun secret API n'est utilisé ou inclus dans ce dépôt.
-- Les sources de cours sont lues localement et transmises au moteur local uniquement.
-- Le navigateur doit toutefois télécharger WebLLM et les poids du modèle depuis un CDN/serveur de modèles lors de la première utilisation; les requêtes de téléchargement révèlent au fournisseur le fait de télécharger les fichiers, pas le contenu du cours.
-- Les contenus de révision sauvegardés dans le navigateur (localStorage) sont locaux à ce navigateur/appareil. Ils ne sont pas automatiquement synchronisés entre appareils. Exporter une sauvegarde JSON régulièrement.
-- Les ressources produites par le modèle restent des brouillons : vérification nécessaire, surtout pour les soins, traitements, protocoles, doses et surveillances.
-
-## Limites
-
-La génération automatique de partiels dépend des QCM enregistrés et des modalités que l'étudiante a renseignées. Les modalités propres à l'IFSI Bichat doivent être saisies/confirmées à partir des consignes officielles. L'outil ne remplace ni les enseignements, ni les référentiels, ni les évaluations officielles.
+## Données
+Les données de révision sont conservées dans localStorage du navigateur; export JSON recommandé. Le pont Programme Major est export/import manuel; pas de sync multi-domaines automatique.
