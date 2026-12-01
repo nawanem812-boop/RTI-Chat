@@ -17,7 +17,7 @@ const P={
   if(c.kp=='gemini'){const sys=req.messages.filter(m=>m.role=='system').map(m=>m.content).join('\n');
    const j=await post('https://generativelanguage.googleapis.com/v1beta/models/'+(c.model||'gemini-2.5-flash')+':generateContent?key='+encodeURIComponent(c.key),{systemInstruction:{parts:[{text:sys}]},contents:req.messages.filter(m=>m.role!='system').map(m=>({role:m.role=='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{temperature:req.temperature,responseMimeType:'application/json'}});
    return j.candidates[0].content.parts.map(p=>p.text).join('')}
-  const k=KP[c.kp];const j=await post(k.url,{model:c.model||k.model,messages:req.messages,temperature:req.temperature,max_tokens:4000},{Authorization:'Bearer '+c.key});return j.choices[0].message.content},
+  const k=KP[c.kp],body={model:c.model||k.model,messages:req.messages,temperature:req.temperature,max_tokens:4000},h={Authorization:'Bearer '+c.key};let j;try{j=await post(k.url,Object.assign({response_format:{type:'json_object'}},body),h)}catch(e){if(!/HTTP 400/.test(e.message))throw e;j=await post(k.url,body,h)}return j.choices[0].message.content},
  async open(req){const j=await post('https://text.pollinations.ai/openai',{model:'openai',messages:req.messages,temperature:req.temperature});return j.choices[0].message.content},
  async local(req){if(!navigator.gpu)throw new Error('WebGPU absent');if(!P._e){st('Chargement de l’IA locale…');const m=await import('https://esm.run/@mlc-ai/web-llm');P._e=await m.CreateMLCEngine('Qwen2.5-1.5B-Instruct-q4f16_1-MLC',{initProgressCallback:p=>st(p.text||'Chargement…')})}
   const j=await P._e.chat.completions.create({messages:req.messages,temperature:req.temperature,max_tokens:2400});return j.choices[0].message.content}};

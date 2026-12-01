@@ -1,3 +1,14 @@
+// JSON tolérant : retire les virgules en trop, recolle les objets, et sauve la partie valide si la réponse est tronquée ou cassée.
+(function(){
+const closers=s=>{const st=[];let q=false,e=false;for(const ch of s){if(q){if(e)e=false;else if(ch=='\\')e=true;else if(ch=='"')q=false;continue}if(ch=='"')q=true;else if(ch=='{'||ch=='[')st.push(ch);else if(ch=='}'||ch==']')st.pop()}return(q?'"':'')+st.reverse().map(c=>c=='{'?'}':']').join('')};
+const tidy=s=>s.replace(/,\s*([}\]])/g,'$1').replace(/}\s*{/g,'},{').replace(/]\s*\[/g,'],[').replace(/"\s*\n\s*"/g,'","');
+const fin=o=>{if(o&&o.course){o.flashcards=Array.isArray(o.flashcards)?o.flashcards:[];o.quizzes=Array.isArray(o.quizzes)?o.quizzes:[]}return o};
+window.extractJsonFromAI=function(raw){let t=String(raw||'').replace(/```(?:json)?/gi,'').trim();const a=t.indexOf('{');if(a<0)throw new Error('La réponse IA ne contient pas de JSON. Réessaie.');t=t.slice(a);
+ for(const v of [t,tidy(t)]){try{return fin(JSON.parse(v))}catch(e){}}
+ const x=tidy(t);try{return fin(JSON.parse(x+closers(x)))}catch(e){}
+ let i=x.length,n=0;while((i=x.lastIndexOf('}',i-1))>0&&n++<80){const c=x.slice(0,i+1);try{return fin(JSON.parse(c+closers(c)))}catch(e){}}
+ throw new Error('Réponse IA illisible. Relance la génération (le texte source est conservé).')};
+})();
 // Génération IA pour les onglets Quizz et Flashcards, avec repli sur le mode simple.
 (function(){
 const SYS='Assistant pédagogique IFSI (référentiel 2026). Source factuelle uniquement, rien d’inventé. Réponds en français, JSON STRICT sans markdown.';
