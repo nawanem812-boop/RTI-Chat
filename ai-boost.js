@@ -23,3 +23,23 @@ $('#generateQuizDraft').onclick=async()=>{const st=$('#quizGenStatus');try{const
  const o=await ask(`Schéma : {"quizzes":[{"question":"","type":"QCM (plusieurs réponses possibles)","answers":[{"text":"","correct":true,"justification":"justifie TOUTES les propositions, vraies et fausses"}],"explanation":""}]}. Crée 8 QCM de 3 à 4 propositions, au moins une juste, fidèles à la source. SOURCE:\n${src.slice(0,10000)}`);
  let n=0;(o.quizzes||[]).forEach(q=>{const z=aiQToQuiz(q,ue);if(z.answers.length>=2&&z.answers.some(a=>a.correct)&&z.answers.every(a=>a.why.trim())){state.quizzes.push(z);n++}});if(!n)throw new Error('aucune question valide');save();st.textContent=n+' QCM justifiés créés par l’IA. Vérifie-les avant usage.'}catch(e){st.textContent='IA indisponible ('+e.message+'), mode simple…';oq()}};
 })();
+
+// Réviser directement depuis le site : flashcards, quiz enchaîné, série aléatoire.
+(function(){
+const $=s=>document.querySelector(s);let sess=null;
+const goTo=(tab,el)=>{try{renderAll()}catch(e){}switchTab(tab);setTimeout(()=>{const t=$(el);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})},60)};
+const basePlay=window.playQuiz;
+window.playQuiz=function(id){basePlay(id);if(!sess)return;const box=$('#quizPlayer'),i=sess.ids.indexOf(id);if(i<0)return;
+ box.insertAdjacentHTML('afterbegin',`<p class="muted"><b>Série : question ${i+1} / ${sess.ids.length}</b></p>`);
+ const n=document.createElement('div');n.className='quick';n.style.marginTop='12px';
+ n.innerHTML=i+1<sess.ids.length?'<button type="button" id="nextQ">Question suivante →</button><button type="button" class="secondary" id="stopQ">Arrêter la série</button>':'<button type="button" class="secondary" id="stopQ">Terminer la série</button>';
+ box.append(n);const nx=$('#nextQ');if(nx)nx.onclick=()=>window.playQuiz(sess.ids[i+1]);$('#stopQ').onclick=()=>{sess=null;goTo('progress','#anchorBars')}};
+window.startSeries=ids=>{ids=ids.filter(Boolean);if(!ids.length)return alert('Aucune question disponible.');sess={ids};goTo('quiz','#quizPlayer');window.playQuiz(ids[0])};
+new MutationObserver(()=>{if(!$('#saveAIAll')||$('#reviseNow'))return;
+ const d=document.createElement('div');d.id='reviseNow';d.className='quick';d.style.marginTop='10px';
+ d.innerHTML='<button type="button" id="addRevCards">Tout ajouter + réviser les flashcards</button><button type="button" id="addRevQuiz">Tout ajouter + lancer le quiz</button>';
+ $('#saveAIAll').parentElement.append(d);
+ $('#addRevCards').onclick=()=>{$('#saveAIAll').click();goTo('cards','#cardReview')};
+ $('#addRevQuiz').onclick=()=>{const before=state.quizzes.length;$('#saveAIAll').click();window.startSeries(state.quizzes.slice(before).map(q=>q.id))}}).observe(document.body,{childList:true,subtree:true});
+const h=$('#quiz .section-head');if(h){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='Série de 10 questions';b.onclick=()=>{const L=state.quizzes.map(q=>({id:q.id,m:(state.reviews.find(r=>r.key==='q:'+q.id)||{}).mastery||0,r:Math.random()})).sort((x,y)=>x.m-y.m||x.r-y.r).slice(0,10).map(x=>x.id);window.startSeries(L)};h.append(b)}
+})();
