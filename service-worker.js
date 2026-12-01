@@ -1,7 +1,7 @@
-const CACHE='major-revisions-shell-v4';
-const SHELL=['./','./index.html','./style.css','./app.js','./local-ai.js','./README.md'];
+const CACHE='major-revisions-shell-v5';
+const SHELL=['./','./index.html','./style.css','./app.js','./ai-provider.js','./ai-boost.js','./README.md'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(event.request.method!=='GET'||url.origin!==location.origin)return;
